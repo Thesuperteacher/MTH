@@ -1,0 +1,910 @@
+﻿<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mind the Hack</title>
+  <style>
+    :root {
+      --bg: #101114;
+      --terminal: #090a0d;
+      --terminal-2: #15131d;
+      --panel: #15161b;
+      --text: #f4f0ff;
+      --muted: #aea4c8;
+      --green: #00ff9c;
+      --lilac: #9b7bff;
+      --purple: #6b00d7;
+      --pink: #ff0059;
+      --line: rgba(155, 123, 255, .38);
+      --focus: rgba(0, 255, 156, .82);
+      --radius: 5px;
+    }
+
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(107, 0, 215, .78) rgba(16, 17, 20, .92);
+    }
+
+    *::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background:
+        linear-gradient(90deg, rgba(155, 123, 255, .2), transparent 1px, transparent calc(100% - 1px), rgba(155, 123, 255, .2)),
+        rgba(16, 17, 20, .92);
+    }
+
+    *::-webkit-scrollbar-thumb {
+      border: 3px solid rgba(16, 17, 20, .92);
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(155, 123, 255, .84), rgba(107, 0, 215, .9));
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, rgba(155, 123, 255, .98), rgba(107, 0, 215, .98));
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(155, 123, 255, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(155, 123, 255, .035) 1px, transparent 1px),
+        linear-gradient(135deg, rgba(107, 0, 215, .16), transparent 34%, rgba(0, 255, 156, .05));
+      background-size: 24px 24px, 24px 24px, 100% 100%;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    .quick-menu-toggle {
+      position: fixed;
+      top: 72px;
+      left: 10px;
+      z-index: 80;
+      display: grid;
+      gap: 3px;
+      place-content: center;
+      width: 28px;
+      height: 34px;
+      border: 1px solid rgba(155, 123, 255, .16);
+      border-radius: var(--radius);
+      background: rgba(16, 17, 20, .14);
+      opacity: .28;
+      transition: opacity .14s ease, border-color .14s ease, background .14s ease;
+    }
+
+    .quick-menu-toggle span {
+      display: block;
+      width: 14px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--lilac);
+    }
+
+    .quick-menu-toggle:hover,
+    .quick-menu-toggle:focus-visible,
+    body.menu-open .quick-menu-toggle {
+      opacity: .9;
+      border-color: rgba(155, 123, 255, .58);
+      background: rgba(107, 0, 215, .18);
+      outline: none;
+    }
+
+    .quick-menu-panel {
+      position: fixed;
+      top: 112px;
+      left: 10px;
+      z-index: 79;
+      display: grid;
+      gap: 8px;
+      width: min(300px, calc(100dvw - 20px));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px;
+      background:
+        linear-gradient(135deg, rgba(107, 0, 215, .22), transparent 48%),
+        rgba(16, 17, 20, .96);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, .38), 0 0 30px rgba(107, 0, 215, .18);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-112%);
+      transition: opacity .16s ease, transform .16s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    body.menu-open .quick-menu-panel {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+
+    .quick-menu-title {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .quick-menu-panel a {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid rgba(155, 123, 255, .26);
+      border-radius: var(--radius);
+      padding: 9px 10px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12px;
+      line-height: 1.35;
+      background: rgba(9, 10, 13, .44);
+    }
+
+    .quick-menu-panel a:hover,
+    .quick-menu-panel a:focus-visible,
+    .quick-menu-panel a[aria-current="page"] {
+      border-color: var(--focus);
+      color: var(--green);
+      outline: none;
+    }
+
+    .app {
+      width: min(1460px, calc(100dvw - 24px));
+      height: calc(100dvh - 24px);
+      min-height: 560px;
+      margin: 12px auto;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(16, 17, 20, .97);
+      box-shadow: 0 0 0 1px rgba(0, 255, 156, .08), 0 0 42px rgba(107, 0, 215, .22);
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 14px;
+      border-bottom: 1px solid rgba(155, 123, 255, .55);
+      background:
+        linear-gradient(90deg, rgba(107, 0, 215, .24), transparent 48%),
+        var(--terminal-2);
+      box-shadow:
+        inset 0 1px 0 rgba(155, 123, 255, .55),
+        inset 0 -1px 0 rgba(0, 0, 0, .85);
+    }
+
+    .window-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      color: var(--muted);
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .window-title span:last-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+      flex: 0 0 auto;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--pink);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .34),
+        0 0 0 1px rgba(0, 0, 0, .75);
+    }
+
+    .dot:nth-child(2) {
+      background: var(--green);
+    }
+
+    .dot:nth-child(3) {
+      background: var(--lilac);
+    }
+
+    .status {
+      min-width: 90px;
+      padding: 6px 10px;
+      border: 1px solid rgba(107, 0, 215, .7);
+      border-radius: var(--radius);
+      color: var(--lilac);
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .workspace {
+      min-height: 0;
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, clamp(320px, 26vw, 420px));
+      overflow: hidden;
+      background: var(--terminal);
+    }
+
+    .workspace::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(0deg, rgba(155, 123, 255, .03), rgba(155, 123, 255, .03) 1px, transparent 1px, transparent 5px);
+      opacity: .42;
+    }
+
+    .terminal {
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+      min-height: 0;
+      overflow: auto;
+      padding: 18px;
+      border-right: 1px solid var(--line);
+    }
+
+    .prompt {
+      margin: 0 0 18px;
+      color: var(--lilac);
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .prompt strong {
+      color: var(--green);
+    }
+
+    .ascii {
+      margin: 0 0 18px;
+      color: var(--green);
+      font-size: clamp(10px, 1.45vw, 18px);
+      line-height: 1.08;
+      white-space: pre;
+      overflow-x: auto;
+      text-shadow: 0 0 18px rgba(0, 255, 156, .16);
+    }
+
+    .intro {
+      max-width: 920px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      background:
+        linear-gradient(135deg, rgba(107, 0, 215, .18), transparent 42%),
+        rgba(16, 17, 20, .55);
+    }
+
+    .kicker {
+      margin: 0 0 10px;
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      color: var(--text);
+      font-size: clamp(28px, 4vw, 48px);
+      line-height: 1;
+    }
+
+    .description {
+      margin: 0;
+      color: var(--text);
+      font-size: 17px;
+      line-height: 1.65;
+    }
+
+    .rubric-panel {
+      max-width: 1020px;
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(135deg, rgba(107, 0, 215, .12), transparent 48%),
+        rgba(16, 17, 20, .44);
+      overflow: hidden;
+    }
+
+    .rubric-command {
+      margin: 0;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      color: var(--lilac);
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      background: rgba(107, 0, 215, .12);
+    }
+
+    .rubric-command strong {
+      color: var(--green);
+    }
+
+    .rubric-content {
+      display: grid;
+      gap: 14px;
+      padding: 16px;
+    }
+
+    .rubric-header {
+      display: grid;
+      gap: 8px;
+    }
+
+    .rubric-header h2 {
+      margin: 0;
+      color: var(--text);
+      font-size: clamp(20px, 2.5vw, 30px);
+      line-height: 1.1;
+    }
+
+    .rubric-header p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .rubric-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .rubric-meta div {
+      display: grid;
+      gap: 5px;
+      min-width: 0;
+      border: 1px solid rgba(155, 123, 255, .28);
+      border-radius: var(--radius);
+      padding: 10px;
+      background: rgba(9, 10, 13, .52);
+    }
+
+    .rubric-meta span {
+      color: var(--lilac);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .rubric-meta strong {
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .criteria-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .criteria-list li {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      border: 1px solid rgba(155, 123, 255, .24);
+      border-radius: var(--radius);
+      padding: 10px;
+      background: rgba(107, 0, 215, .07);
+    }
+
+    .criterion-number {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border: 1px solid rgba(107, 0, 215, .76);
+      border-radius: var(--radius);
+      color: var(--lilac);
+      font-size: 12px;
+      font-weight: 900;
+      background: rgba(107, 0, 215, .2);
+    }
+
+    .criterion-text {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .criterion-text strong {
+      color: var(--green);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .criterion-text span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .side {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-auto-rows: min-content;
+      align-content: start;
+      gap: 16px;
+      min-width: 0;
+      min-height: 0;
+      overflow: auto;
+      padding: 16px;
+      background:
+        linear-gradient(180deg, rgba(107, 0, 215, .12), transparent 180px),
+        var(--panel);
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: transparent;
+    }
+
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--lilac);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      background: rgba(107, 0, 215, .16);
+    }
+
+    .panel-body {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .activity-link {
+      display: grid;
+      gap: 6px;
+      min-height: 76px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px;
+      color: var(--text);
+      text-decoration: none;
+      background: rgba(107, 0, 215, .08);
+      transition: border-color .14s ease, background .14s ease;
+    }
+
+    .activity-link:hover,
+    .activity-link:focus-visible {
+      border-color: var(--focus);
+      background: rgba(0, 255, 156, .055);
+      outline: none;
+    }
+
+    .activity-link strong {
+      color: var(--green);
+      font-size: 14px;
+    }
+
+    .activity-link span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .page-nav {
+      position: fixed;
+      top: 50%;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: min(280px, 46dvh);
+      border: 1px solid rgba(155, 123, 255, .38);
+      color: var(--lilac);
+      background: rgba(16, 17, 20, .26);
+      text-decoration: none;
+      font-size: 34px;
+      font-weight: 400;
+      line-height: 1;
+      opacity: .42;
+      transform: translateY(-50%);
+      transition: opacity .14s ease, background .14s ease, border-color .14s ease, color .14s ease;
+      backdrop-filter: blur(4px);
+    }
+
+    .page-nav:hover,
+    .page-nav:focus-visible {
+      opacity: .9;
+      color: var(--green);
+      border-color: rgba(0, 255, 156, .62);
+      background: rgba(107, 0, 215, .18);
+      outline: none;
+    }
+
+    .page-nav.left {
+      left: 0;
+      border-left: 0;
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+
+    .page-nav.right {
+      right: 0;
+      border-right: 0;
+      border-radius: var(--radius) 0 0 var(--radius);
+    }
+
+    @media (max-width: 1180px) {
+      .app {
+        width: 100%;
+        height: auto;
+        min-height: 100dvh;
+        margin: 0;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        overflow: visible;
+      }
+
+      .terminal {
+        min-height: clamp(420px, 64dvh, 720px);
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .side {
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        overflow: visible;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .topbar,
+      .side {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        min-height: 58px;
+        padding: 8px 10px;
+      }
+
+      .status {
+        justify-self: start;
+      }
+
+      .terminal {
+        min-height: clamp(360px, 60dvh, 620px);
+        padding: 14px;
+      }
+
+      .page-nav {
+        width: 34px;
+        height: min(210px, 38dvh);
+        font-size: 28px;
+      }
+
+      .rubric-meta,
+      .criteria-list li {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button class="quick-menu-toggle" type="button" id="quickMenuToggle" aria-label="Navigatiemenu" aria-expanded="false">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+  <nav class="quick-menu-panel" id="quickMenu" aria-label="Snelle navigatie">
+    <span class="quick-menu-title">Mind the Hack</span>
+    <a href="index.html" aria-current="page">Start <span>00</span></a>
+    <a href="mission-terminal.html">Missie Terminal <span>01</span></a>
+    <a href="cyber-incident-case-files.html">Cyberincident Dossiers <span>02</span></a>
+    <a href="ethical-hacking-hats.html">Welke hoed draag jij? <span>03</span></a>
+    <a href="cyber-concepts-flashcards.html">Cyberbegrippen Flashcards <span>04</span></a>
+    <a href="results-overview.html">Eindoverzicht <span>05</span></a>
+  </nav>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="window-title">
+        <div class="dots" aria-hidden="true">
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <span>terminal - start</span>
+      </div>
+      <div class="status">START</div>
+    </header>
+
+    <section class="workspace">
+      <section class="terminal" aria-label="Welkom terminal">
+        <p class="prompt">â”Œâ”€[student@mindhack]â”€[/home]
+â””â”€â”€â•¼ <strong>cat welcome.txt</strong></p>
+
+        <pre class="ascii" aria-label="Mind the Hack ASCII title"> __  __ _           _   _   _            _   _            _
+|  \/  (_)_ __   __| | | |_| |__   ___  | | | | __ _  ___| | __
+| |\/| | | '_ \ / _` | | __| '_ \ / _ \ | |_| |/ _` |/ __| |/ /
+| |  | | | | | | (_| | | |_| | | |  __/ |  _  | (_| | (__|   <
+|_|  |_|_|_| |_|\__,_|  \__|_| |_|\___| |_| |_|\__,_|\___|_|\_\</pre>
+
+        <article class="intro">
+          <p class="kicker">Wat is Mind the Hack?</p>
+          <h1>Mind the Hack</h1>
+          <p class="description">Mind the Hack is een cybersecurityproject waarin studenten de rol aannemen van junior IT-specialisten binnen een organisatie. Ze onderzoeken cyberincidenten, herkennen risico's, geven security-advies en leggen hun keuzes begrijpelijk uit.</p>
+        </article>
+
+        <section class="rubric-panel" aria-label="Rubriek niveau 4">
+          <p class="rubric-command">â”Œâ”€[student@mindhack]â”€[/home]
+â””â”€â”€â•¼ <strong>cat rubriek_niveau_4.txt</strong></p>
+
+          <div class="rubric-content">
+            <div class="rubric-header">
+              <p class="kicker">Rubriek niveau 4 | ICT system engineer</p>
+              <h2>Waar word je op beoordeeld?</h2>
+              <p>De rubriek gebruikt OVG: Onvoldoende, Voldoende en Goed. Het doel is dat je laat zien wat je kunt herkennen, toepassen, analyseren, adviseren en uitleggen.</p>
+            </div>
+
+            <div class="rubric-meta" aria-label="Projectinformatie">
+              <div>
+                <span>Beroepscontext</span>
+                <strong>Je werkt als junior IT-specialist binnen een organisatie na een cyberincident.</strong>
+              </div>
+              <div>
+                <span>Beroepsproduct</span>
+                <strong>Security-analyse, awareness-product en korte presentatie of uitleg.</strong>
+              </div>
+              <div>
+                <span>Beoordeling</span>
+                <strong>OVG: Onvoldoende, Voldoende, Goed.</strong>
+              </div>
+              <div>
+                <span>Projectdoel</span>
+                <strong>Cyberdreigingen begrijpen en vertalen naar praktische keuzes voor een organisatie.</strong>
+              </div>
+            </div>
+
+            <ol class="criteria-list" aria-label="Beoordelingscriteria">
+              <li>
+                <span class="criterion-number">01</span>
+                <span class="criterion-text">
+                  <strong>Cyberdreigingen herkennen en uitleggen</strong>
+                  <span>Je herkent veelvoorkomende cyberdreigingen en legt ze uit met duidelijke voorbeelden.</span>
+                </span>
+              </li>
+              <li>
+                <span class="criterion-number">02</span>
+                <span class="criterion-text">
+                  <strong>Praktijkvoorbeelden koppelen aan risico's</strong>
+                  <span>Je koppelt praktijkvoorbeelden aan passende risico's voor een organisatie.</span>
+                </span>
+              </li>
+              <li>
+                <span class="criterion-number">03</span>
+                <span class="criterion-text">
+                  <strong>Risico's analyseren binnen een organisatie</strong>
+                  <span>Je analyseert risico's en beschrijft mogelijke gevolgen voor medewerkers, systemen en gegevens.</span>
+                </span>
+              </li>
+              <li>
+                <span class="criterion-number">04</span>
+                <span class="criterion-text">
+                  <strong>Ethisch en verantwoord handelen</strong>
+                  <span>Je legt uit wat ethisch hacken inhoudt en werkt binnen afgesproken grenzen.</span>
+                </span>
+              </li>
+              <li>
+                <span class="criterion-number">05</span>
+                <span class="criterion-text">
+                  <strong>Security-advies formuleren</strong>
+                  <span>Je geeft passend en praktisch advies bij de gevonden risico's.</span>
+                </span>
+              </li>
+              <li>
+                <span class="criterion-number">06</span>
+                <span class="criterion-text">
+                  <strong>Awareness-product presenteren en uitleggen</strong>
+                  <span>Je maakt een duidelijk awareness-product en legt de belangrijkste security-risico's begrijpelijk uit.</span>
+                </span>
+              </li>
+            </ol>
+          </div>
+        </section>
+      </section>
+
+      <aside class="side" aria-label="Activiteiten">
+        <section class="panel">
+          <div class="panel-title">
+            <span>Start</span>
+            <span>01</span>
+          </div>
+          <div class="panel-body">
+            <a class="activity-link" href="mission-terminal.html">
+              <strong>Missie Terminal</strong>
+              <span>Los cybermissies op via een gesimuleerde Linux-terminal.</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>Dossiers</span>
+            <span>02</span>
+          </div>
+          <div class="panel-body">
+            <a class="activity-link" href="cyber-incident-case-files.html">
+              <strong>Cyberincident Dossiers</strong>
+              <span>Onderzoek echte incidenten zoals WannaCry, NotPetya en Colonial Pipeline.</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>Ethiek</span>
+            <span>03</span>
+          </div>
+          <div class="panel-body">
+            <a class="activity-link" href="ethical-hacking-hats.html">
+              <strong>Welke hoed draag jij?</strong>
+              <span>Classificeer scenario's als White Hat, Grey Hat of Black Hat.</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>Begrippen</span>
+            <span>04</span>
+          </div>
+          <div class="panel-body">
+            <a class="activity-link" href="cyber-concepts-flashcards.html">
+              <strong>Cyberbegrippen Flashcards</strong>
+              <span>Oefen de belangrijkste begrippen door vraagkaarten om te draaien.</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>Resultaat</span>
+            <span>05</span>
+          </div>
+          <div class="panel-body">
+            <a class="activity-link" href="results-overview.html">
+              <strong>Eindoverzicht</strong>
+              <span>Bekijk de voortgang en resultaten die in deze browser zijn opgeslagen.</span>
+            </a>
+          </div>
+        </section>
+
+        <p class="hint">Gebruik <strong>A</strong> en <strong>F</strong>, de pijlen aan de zijkant, of swipe om tussen pagina's te wisselen.</p>
+      </aside>
+    </section>
+  </main>
+
+  <a class="page-nav left" href="results-overview.html" aria-label="Vorige pagina: Eindoverzicht" title="A - Eindoverzicht">&lt;</a>
+  <a class="page-nav right" href="mission-terminal.html" aria-label="Volgende pagina: Missie Terminal" title="F - Missie Terminal">&gt;</a>
+
+  <script>
+    const PAGE_PREVIOUS = "results-overview.html";
+    const PAGE_NEXT = "mission-terminal.html";
+    const PROGRESS_KEY = "mindHackProgress";
+
+    function setupQuickMenu() {
+      const toggle = document.getElementById("quickMenuToggle");
+      const menu = document.getElementById("quickMenu");
+      if (!toggle || !menu) return;
+
+      function closeMenu() {
+        document.body.classList.remove("menu-open");
+        toggle.setAttribute("aria-expanded", "false");
+      }
+
+      toggle.addEventListener("click", () => {
+        const open = document.body.classList.toggle("menu-open");
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeMenu();
+      });
+
+      document.addEventListener("click", event => {
+        if (!document.body.classList.contains("menu-open")) return;
+        if (menu.contains(event.target) || toggle.contains(event.target)) return;
+        closeMenu();
+      });
+    }
+
+    setupQuickMenu();
+
+    function readProgress() {
+      try {
+        return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveProgress(section, data) {
+      const progress = readProgress();
+      progress[section] = {
+        ...progress[section],
+        ...data,
+        lastUpdated: new Date().toISOString()
+      };
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    }
+
+    saveProgress("home", { visited: true });
+
+    document.addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const key = event.key.toLowerCase();
+      if (key !== "a" && key !== "f") return;
+      event.preventDefault();
+      window.location.href = key === "a" ? PAGE_PREVIOUS : PAGE_NEXT;
+    });
+
+    let touchStartX = null;
+    document.addEventListener("touchstart", event => {
+      touchStartX = event.changedTouches[0].clientX;
+    }, { passive: true });
+
+    document.addEventListener("touchend", event => {
+      if (touchStartX === null) return;
+      const deltaX = event.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(deltaX) < 90) return;
+      window.location.href = deltaX > 0 ? PAGE_PREVIOUS : PAGE_NEXT;
+    }, { passive: true });
+  </script>
+</body>
+</html>

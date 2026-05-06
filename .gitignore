@@ -1,0 +1,16 @@
+# Local/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Private teaching/source material
+*.docx
+*docenten*
+*antwoord*
+*rubric*
+*rubriek*
+
+# Temporary folders
+.codex-git-store/
+.public-git-store/

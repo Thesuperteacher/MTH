@@ -1,0 +1,920 @@
+﻿<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cyberbegrippen Flashcards</title>
+  <style>
+    :root {
+      --bg: #101114;
+      --terminal: #090a0d;
+      --terminal-2: #15131d;
+      --panel: #15161b;
+      --text: #f4f0ff;
+      --muted: #aea4c8;
+      --green: #00ff9c;
+      --lilac: #9b7bff;
+      --purple: #6b00d7;
+      --pink: #ff0059;
+      --line: rgba(155, 123, 255, .38);
+      --focus: rgba(0, 255, 156, .82);
+      --radius: 5px;
+    }
+
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(107, 0, 215, .78) rgba(16, 17, 20, .92);
+    }
+
+    *::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background:
+        linear-gradient(90deg, rgba(155, 123, 255, .2), transparent 1px, transparent calc(100% - 1px), rgba(155, 123, 255, .2)),
+        rgba(16, 17, 20, .92);
+    }
+
+    *::-webkit-scrollbar-thumb {
+      border: 3px solid rgba(16, 17, 20, .92);
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(155, 123, 255, .84), rgba(107, 0, 215, .9));
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, rgba(155, 123, 255, .98), rgba(107, 0, 215, .98));
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(155, 123, 255, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(155, 123, 255, .035) 1px, transparent 1px),
+        linear-gradient(135deg, rgba(107, 0, 215, .16), transparent 34%, rgba(0, 255, 156, .05));
+      background-size: 24px 24px, 24px 24px, 100% 100%;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .quick-menu-toggle {
+      position: fixed;
+      top: 72px;
+      left: 10px;
+      z-index: 80;
+      display: grid;
+      gap: 3px;
+      place-content: center;
+      width: 28px;
+      height: 34px;
+      border: 1px solid rgba(155, 123, 255, .16);
+      border-radius: var(--radius);
+      background: rgba(16, 17, 20, .14);
+      opacity: .28;
+      transition: opacity .14s ease, border-color .14s ease, background .14s ease;
+    }
+
+    .quick-menu-toggle span {
+      display: block;
+      width: 14px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--lilac);
+    }
+
+    .quick-menu-toggle:hover,
+    .quick-menu-toggle:focus-visible,
+    body.menu-open .quick-menu-toggle {
+      opacity: .9;
+      border-color: rgba(155, 123, 255, .58);
+      background: rgba(107, 0, 215, .18);
+      outline: none;
+    }
+
+    .quick-menu-panel {
+      position: fixed;
+      top: 112px;
+      left: 10px;
+      z-index: 79;
+      display: grid;
+      gap: 8px;
+      width: min(300px, calc(100dvw - 20px));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px;
+      background:
+        linear-gradient(135deg, rgba(107, 0, 215, .22), transparent 48%),
+        rgba(16, 17, 20, .96);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, .38), 0 0 30px rgba(107, 0, 215, .18);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-112%);
+      transition: opacity .16s ease, transform .16s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    body.menu-open .quick-menu-panel {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+
+    .quick-menu-title {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .quick-menu-panel a {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid rgba(155, 123, 255, .26);
+      border-radius: var(--radius);
+      padding: 9px 10px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12px;
+      line-height: 1.35;
+      background: rgba(9, 10, 13, .44);
+    }
+
+    .quick-menu-panel a:hover,
+    .quick-menu-panel a:focus-visible,
+    .quick-menu-panel a[aria-current="page"] {
+      border-color: var(--focus);
+      color: var(--green);
+      outline: none;
+    }
+
+    .app {
+      width: min(1460px, calc(100dvw - 24px));
+      height: calc(100dvh - 24px);
+      min-height: 560px;
+      margin: 12px auto;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(16, 17, 20, .97);
+      box-shadow: 0 0 0 1px rgba(0, 255, 156, .08), 0 0 42px rgba(107, 0, 215, .22);
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 14px;
+      border-bottom: 1px solid rgba(155, 123, 255, .55);
+      background:
+        linear-gradient(90deg, rgba(107, 0, 215, .24), transparent 48%),
+        var(--terminal-2);
+      box-shadow:
+        inset 0 1px 0 rgba(155, 123, 255, .55),
+        inset 0 -1px 0 rgba(0, 0, 0, .85);
+    }
+
+    .window-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      color: var(--muted);
+      font-weight: 650;
+      letter-spacing: .01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .window-title span:last-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+      flex: 0 0 auto;
+      padding-left: 1px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--pink);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .34),
+        0 0 0 1px rgba(0, 0, 0, .75);
+    }
+
+    .dot:nth-child(2) {
+      background: var(--green);
+    }
+
+    .dot:nth-child(3) {
+      background: var(--lilac);
+    }
+
+    .status {
+      min-width: 116px;
+      padding: 6px 10px;
+      border: 1px solid rgba(107, 0, 215, .7);
+      border-radius: var(--radius);
+      color: var(--lilac);
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .workspace {
+      min-height: 0;
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(300px, clamp(300px, 24vw, 380px));
+      overflow: hidden;
+      background: var(--terminal);
+    }
+
+    .workspace::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(0deg, rgba(155, 123, 255, .03), rgba(155, 123, 255, .03) 1px, transparent 1px, transparent 5px);
+      opacity: .42;
+    }
+
+    .main {
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+      min-height: 0;
+      overflow: auto;
+      padding: 18px;
+      border-right: 1px solid var(--line);
+    }
+
+    .terminal-prompt {
+      margin: 0 0 16px;
+      color: var(--lilac);
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .terminal-prompt strong {
+      color: var(--green);
+    }
+
+    .hero {
+      max-width: 1060px;
+      margin-bottom: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      background:
+        linear-gradient(135deg, rgba(107, 0, 215, .18), transparent 42%),
+        rgba(16, 17, 20, .55);
+    }
+
+    .kicker {
+      margin: 0 0 10px;
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      color: var(--text);
+      font-size: clamp(26px, 4vw, 46px);
+      line-height: 1;
+    }
+
+    .description {
+      margin: 0;
+      max-width: 880px;
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    .deck {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+      max-width: 1120px;
+    }
+
+    .flashcard {
+      min-width: 0;
+      min-height: 172px;
+      border: 0;
+      padding: 0;
+      color: var(--text);
+      background: transparent;
+      perspective: 1000px;
+      text-align: left;
+    }
+
+    .flashcard:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    .card-inner {
+      display: block;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 172px;
+      transform-style: preserve-3d;
+      transition: transform .42s ease;
+    }
+
+    .flashcard.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 12px;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      overflow: hidden;
+      backface-visibility: hidden;
+      background:
+        linear-gradient(135deg, rgba(107, 0, 215, .16), transparent 54%),
+        rgba(21, 22, 27, .96);
+      box-shadow: inset 0 1px 0 rgba(155, 123, 255, .24);
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      border-color: rgba(0, 255, 156, .48);
+      background:
+        linear-gradient(135deg, rgba(0, 255, 156, .08), transparent 48%),
+        rgba(21, 22, 27, .98);
+    }
+
+    .card-label {
+      color: var(--lilac);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .term {
+      align-self: center;
+      color: var(--green);
+      font-size: clamp(19px, 2vw, 25px);
+      font-weight: 900;
+      line-height: 1.12;
+      overflow-wrap: anywhere;
+    }
+
+    .answer {
+      align-self: center;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    .card-action {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .side {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-auto-rows: min-content;
+      align-content: start;
+      gap: 16px;
+      min-width: 0;
+      min-height: 0;
+      overflow: auto;
+      padding: 16px;
+      background:
+        linear-gradient(180deg, rgba(107, 0, 215, .12), transparent 180px),
+        var(--panel);
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: transparent;
+    }
+
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--lilac);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      background: rgba(107, 0, 215, .16);
+    }
+
+    .panel-body {
+      display: grid;
+      gap: 12px;
+      padding: 14px;
+    }
+
+    .progress-readout {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      border: 1px solid rgba(155, 123, 255, .28);
+      border-radius: var(--radius);
+      padding: 10px;
+      background: rgba(9, 10, 13, .5);
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 5px;
+      color: var(--green);
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .reset-button {
+      min-height: 42px;
+      border: 1px solid rgba(107, 0, 215, .74);
+      border-radius: var(--radius);
+      color: var(--text);
+      background: rgba(107, 0, 215, .16);
+      font-weight: 850;
+      transition: border-color .14s ease, background .14s ease, color .14s ease;
+    }
+
+    .reset-button:hover,
+    .reset-button:focus-visible {
+      border-color: var(--focus);
+      color: var(--green);
+      background: rgba(0, 255, 156, .055);
+      outline: none;
+    }
+
+    .hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .term-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .term-list li {
+      border: 1px solid rgba(155, 123, 255, .24);
+      border-radius: var(--radius);
+      padding: 6px 8px;
+      color: var(--muted);
+      background: rgba(107, 0, 215, .08);
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .page-nav {
+      position: fixed;
+      top: 50%;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: min(280px, 46dvh);
+      border: 1px solid rgba(155, 123, 255, .38);
+      color: var(--lilac);
+      background: rgba(16, 17, 20, .26);
+      text-decoration: none;
+      font-size: 34px;
+      font-weight: 400;
+      line-height: 1;
+      opacity: .42;
+      transform: translateY(-50%);
+      transition: opacity .14s ease, background .14s ease, border-color .14s ease, color .14s ease;
+      backdrop-filter: blur(4px);
+    }
+
+    .page-nav:hover,
+    .page-nav:focus-visible {
+      opacity: .9;
+      color: var(--green);
+      border-color: rgba(0, 255, 156, .62);
+      background: rgba(107, 0, 215, .18);
+      outline: none;
+    }
+
+    .page-nav.left {
+      left: 0;
+      border-left: 0;
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+
+    .page-nav.right {
+      right: 0;
+      border-right: 0;
+      border-radius: var(--radius) 0 0 var(--radius);
+    }
+
+    @media (max-width: 1180px) {
+      .app {
+        width: 100%;
+        height: auto;
+        min-height: 100dvh;
+        margin: 0;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        overflow: visible;
+      }
+
+      .main {
+        min-height: clamp(520px, 70dvh, 860px);
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .side {
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        overflow: visible;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .topbar,
+      .side,
+      .progress-readout {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        min-height: 58px;
+        padding: 8px 10px;
+      }
+
+      .status {
+        justify-self: start;
+      }
+
+      .main {
+        min-height: clamp(460px, 64dvh, 720px);
+        padding: 14px;
+      }
+
+      .deck {
+        grid-template-columns: 1fr;
+      }
+
+      .page-nav {
+        width: 34px;
+        height: min(210px, 38dvh);
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button class="quick-menu-toggle" type="button" id="quickMenuToggle" aria-label="Navigatiemenu" aria-expanded="false">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+  <nav class="quick-menu-panel" id="quickMenu" aria-label="Snelle navigatie">
+    <span class="quick-menu-title">Mind the Hack</span>
+    <a href="index.html">Start <span>00</span></a>
+    <a href="mission-terminal.html">Missie Terminal <span>01</span></a>
+    <a href="cyber-incident-case-files.html">Cyberincident Dossiers <span>02</span></a>
+    <a href="ethical-hacking-hats.html">Welke hoed draag jij? <span>03</span></a>
+    <a href="cyber-concepts-flashcards.html" aria-current="page">Cyberbegrippen Flashcards <span>04</span></a>
+    <a href="results-overview.html">Eindoverzicht <span>05</span></a>
+  </nav>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="window-title">
+        <div class="dots" aria-hidden="true">
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <span>terminal - cyberbegrippen flashcards</span>
+      </div>
+      <div class="status">FLASHCARDS</div>
+    </header>
+
+    <section class="workspace">
+      <section class="main" aria-label="Cyberbegrippen flashcards">
+        <p class="terminal-prompt">â”Œâ”€[student@mindhack]â”€[/begrippen]
+â””â”€â”€â•¼ <strong>cat flashcards.txt</strong></p>
+
+        <article class="hero">
+          <p class="kicker">Cyberbegrippen</p>
+          <h1>Flashcards</h1>
+          <p class="description">Klik op een kaart om het antwoord te onthullen. Gebruik de kaarten om de kernbegrippen uit Mind the Hack snel te oefenen.</p>
+        </article>
+
+        <section class="deck" id="deck" aria-label="Flashcard deck"></section>
+      </section>
+
+      <aside class="side" aria-label="Flashcard informatie">
+        <section class="panel">
+          <div class="panel-title">
+            <span>Voortgang</span>
+            <span id="progressLabel">00/12</span>
+          </div>
+          <div class="panel-body">
+            <div class="progress-readout">
+              <div class="metric">
+                <span>Bekeken</span>
+                <strong id="seenCount">0</strong>
+              </div>
+              <div class="metric">
+                <span>Over</span>
+                <strong id="leftCount">12</strong>
+              </div>
+            </div>
+            <button class="reset-button" type="button" id="resetCards">Terug naar vragen</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>Leerdoel</span>
+            <span>OVG</span>
+          </div>
+          <div class="panel-body">
+            <p class="hint">Je herkent veelvoorkomende cyberdreigingen, hackerrollen en securitybegrippen, en kunt ze uitleggen met duidelijke voorbeelden.</p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>Begrippen</span>
+            <span>12</span>
+          </div>
+          <div class="panel-body">
+            <ul class="term-list" id="termList" aria-label="Lijst met begrippen"></ul>
+          </div>
+        </section>
+
+        <p class="hint">Gebruik <strong>A</strong> en <strong>F</strong>, de pijlen aan de zijkant, of swipe om tussen pagina's te wisselen.</p>
+      </aside>
+    </section>
+  </main>
+
+  <a class="page-nav left" href="ethical-hacking-hats.html" aria-label="Vorige pagina: Welke hoed draag jij" title="A - Welke hoed draag jij">&lt;</a>
+  <a class="page-nav right" href="results-overview.html" aria-label="Volgende pagina: Eindoverzicht" title="F - Eindoverzicht">&gt;</a>
+
+  <script>
+    const PAGE_PREVIOUS = "ethical-hacking-hats.html";
+    const PAGE_NEXT = "results-overview.html";
+    const PROGRESS_KEY = "mindHackProgress";
+
+    function setupQuickMenu() {
+      const toggle = document.getElementById("quickMenuToggle");
+      const menu = document.getElementById("quickMenu");
+      if (!toggle || !menu) return;
+
+      function closeMenu() {
+        document.body.classList.remove("menu-open");
+        toggle.setAttribute("aria-expanded", "false");
+      }
+
+      toggle.addEventListener("click", () => {
+        const open = document.body.classList.toggle("menu-open");
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeMenu();
+      });
+
+      document.addEventListener("click", event => {
+        if (!document.body.classList.contains("menu-open")) return;
+        if (menu.contains(event.target) || toggle.contains(event.target)) return;
+        closeMenu();
+      });
+    }
+
+    setupQuickMenu();
+
+    const cards = [
+      {
+        term: "Malware",
+        answer: "Schadelijke software die systemen kan verstoren, gegevens kan stelen of toegang kan geven aan aanvallers."
+      },
+      {
+        term: "Phishing",
+        answer: "Mensen misleiden via e-mail, sms, berichten of websites om gegevens of toegang te krijgen."
+      },
+      {
+        term: "Ransomware",
+        answer: "Malware die bestanden of systemen gijzelt en losgeld eist."
+      },
+      {
+        term: "DDoS",
+        answer: "Een aanval waarbij een systeem of website wordt overspoeld met verkeer, waardoor het onbereikbaar wordt."
+      },
+      {
+        term: "Social engineering",
+        answer: "Mensen manipuleren om informatie, toegang of acties te krijgen."
+      },
+      {
+        term: "Digitale spionage",
+        answer: "Stiekem digitale informatie verzamelen, vaak voor geld, macht of politieke/strategische doelen."
+      },
+      {
+        term: "White hat hacker",
+        answer: "Iemand die met toestemming en binnen scope systemen test om beveiliging te verbeteren."
+      },
+      {
+        term: "Black hat hacker",
+        answer: "Iemand die zonder toestemming systemen binnendringt, misbruikt of schade veroorzaakt."
+      },
+      {
+        term: "Grey hat hacker",
+        answer: "Iemand die mogelijk goede bedoelingen heeft, maar zonder duidelijke toestemming of buiten scope handelt."
+      },
+      {
+        term: "Security-awareness",
+        answer: "Bewustzijn van digitale risico's en veilig gedrag in de praktijk."
+      },
+      {
+        term: "Impact",
+        answer: "De schade of gevolgen van een incident voor systemen, mensen, geld, reputatie of veiligheid."
+      },
+      {
+        term: "Maatregel",
+        answer: "Een actie om een risico te verkleinen, zoals MFA, updates, back-ups, training of monitoring."
+      }
+    ];
+
+    const deck = document.getElementById("deck");
+    const termList = document.getElementById("termList");
+    const seenCount = document.getElementById("seenCount");
+    const leftCount = document.getElementById("leftCount");
+    const progressLabel = document.getElementById("progressLabel");
+    const resetCards = document.getElementById("resetCards");
+
+    function readProgress() {
+      try {
+        return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveProgress(section, data) {
+      const progress = readProgress();
+      progress[section] = {
+        ...progress[section],
+        ...data,
+        lastUpdated: new Date().toISOString()
+      };
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    }
+
+    function updateProgress() {
+      const flipped = deck.querySelectorAll(".flashcard.flipped").length;
+      const total = cards.length;
+      seenCount.textContent = flipped;
+      leftCount.textContent = total - flipped;
+      progressLabel.textContent = `${String(flipped).padStart(2, "0")}/${total}`;
+      const flippedTerms = [...deck.querySelectorAll(".flashcard.flipped")]
+        .map(card => cards[Number(card.dataset.index)]?.term)
+        .filter(Boolean);
+      saveProgress("flashcards", {
+        visited: true,
+        seen: flipped,
+        total,
+        flippedTerms
+      });
+    }
+
+    function createCard(card, index) {
+      const button = document.createElement("button");
+      button.className = "flashcard";
+      button.type = "button";
+      button.dataset.index = String(index);
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-label", `Flashcard ${index + 1}: ${card.term}`);
+      button.innerHTML = `
+        <span class="card-inner">
+          <span class="card-face card-front">
+            <span class="card-label">Vraag ${String(index + 1).padStart(2, "0")}</span>
+            <span class="term">Wat betekent ${card.term}?</span>
+            <span class="card-action">Klik om het antwoord te zien</span>
+          </span>
+          <span class="card-face card-back">
+            <span class="card-label">Antwoord ${String(index + 1).padStart(2, "0")}</span>
+            <span class="answer">${card.answer}</span>
+            <span class="card-action">Klik om terug te draaien</span>
+          </span>
+        </span>
+      `;
+      button.addEventListener("click", () => {
+        button.classList.toggle("flipped");
+        button.setAttribute("aria-pressed", button.classList.contains("flipped") ? "true" : "false");
+        updateProgress();
+      });
+      return button;
+    }
+
+    cards.forEach((card, index) => {
+      deck.appendChild(createCard(card, index));
+      const item = document.createElement("li");
+      item.textContent = card.term;
+      termList.appendChild(item);
+    });
+
+    resetCards.addEventListener("click", () => {
+      deck.querySelectorAll(".flashcard").forEach(card => {
+        card.classList.remove("flipped");
+        card.setAttribute("aria-pressed", "false");
+      });
+      updateProgress();
+    });
+
+    updateProgress();
+
+    document.addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const key = event.key.toLowerCase();
+      if (key !== "a" && key !== "f") return;
+      event.preventDefault();
+      window.location.href = key === "a" ? PAGE_PREVIOUS : PAGE_NEXT;
+    });
+
+    let touchStartX = null;
+    document.addEventListener("touchstart", event => {
+      touchStartX = event.changedTouches[0].clientX;
+    }, { passive: true });
+
+    document.addEventListener("touchend", event => {
+      if (touchStartX === null) return;
+      const deltaX = event.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(deltaX) < 90) return;
+      window.location.href = deltaX > 0 ? PAGE_PREVIOUS : PAGE_NEXT;
+    }, { passive: true });
+  </script>
+</body>
+</html>

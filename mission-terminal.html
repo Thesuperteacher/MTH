@@ -1,0 +1,1882 @@
+﻿<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mind the Hack - Linux Missie Terminal</title>
+  <style>
+    :root {
+      --bg: #101114;
+      --terminal: #090a0d;
+      --terminal-2: #15131d;
+      --panel: #15161b;
+      --panel-soft: #1b1726;
+      --text: #f4f0ff;
+      --muted: #aea4c8;
+      --green: #00ff9c;
+      --lilac: #9b7bff;
+      --amber: #9b7bff;
+      --cyan: #9b7bff;
+      --blue: #6b00d7;
+      --red: #ff0059;
+      --line: rgba(155, 123, 255, .38);
+      --line-soft: rgba(0, 255, 156, .18);
+      --focus: rgba(0, 255, 156, .82);
+      --radius: 5px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(107, 0, 215, .78) rgba(16, 17, 20, .92);
+    }
+
+    *::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background:
+        linear-gradient(90deg, rgba(155, 123, 255, .2), transparent 1px, transparent calc(100% - 1px), rgba(155, 123, 255, .2)),
+        rgba(16, 17, 20, .92);
+    }
+
+    *::-webkit-scrollbar-thumb {
+      border: 3px solid rgba(16, 17, 20, .92);
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(155, 123, 255, .84), rgba(107, 0, 215, .9));
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, rgba(155, 123, 255, .98), rgba(107, 0, 215, .98));
+    }
+
+    *::-webkit-scrollbar-corner {
+      background: rgba(16, 17, 20, .92);
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(155, 123, 255, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(155, 123, 255, .035) 1px, transparent 1px),
+        linear-gradient(135deg, rgba(107, 0, 215, .16), transparent 34%, rgba(0, 255, 156, .05));
+      background-size: 24px 24px, 24px 24px, 100% 100%;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .quick-menu-toggle {
+      position: fixed;
+      top: 72px;
+      left: 10px;
+      z-index: 80;
+      display: grid;
+      gap: 3px;
+      place-content: center;
+      width: 28px;
+      height: 34px;
+      border: 1px solid rgba(155, 123, 255, .16);
+      border-radius: var(--radius);
+      background: rgba(16, 17, 20, .14);
+      opacity: .28;
+      transition: opacity .14s ease, border-color .14s ease, background .14s ease;
+    }
+
+    .quick-menu-toggle span {
+      display: block;
+      width: 14px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--lilac);
+    }
+
+    .quick-menu-toggle:hover,
+    .quick-menu-toggle:focus-visible,
+    body.menu-open .quick-menu-toggle {
+      opacity: .9;
+      border-color: rgba(155, 123, 255, .58);
+      background: rgba(107, 0, 215, .18);
+      outline: none;
+    }
+
+    .quick-menu-panel {
+      position: fixed;
+      top: 112px;
+      left: 10px;
+      z-index: 79;
+      display: grid;
+      gap: 8px;
+      width: min(300px, calc(100dvw - 20px));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px;
+      background:
+        linear-gradient(135deg, rgba(107, 0, 215, .22), transparent 48%),
+        rgba(16, 17, 20, .96);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, .38), 0 0 30px rgba(107, 0, 215, .18);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-112%);
+      transition: opacity .16s ease, transform .16s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    body.menu-open .quick-menu-panel {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+
+    .quick-menu-title {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .quick-menu-panel a {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid rgba(155, 123, 255, .26);
+      border-radius: var(--radius);
+      padding: 9px 10px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12px;
+      line-height: 1.35;
+      background: rgba(9, 10, 13, .44);
+    }
+
+    .quick-menu-panel a:hover,
+    .quick-menu-panel a:focus-visible,
+    .quick-menu-panel a[aria-current="page"] {
+      border-color: var(--focus);
+      color: var(--green);
+      outline: none;
+    }
+
+    .app {
+      width: min(1460px, calc(100dvw - 24px));
+      height: calc(100dvh - 24px);
+      min-height: 560px;
+      margin: 12px auto;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(16, 17, 20, .97);
+      box-shadow: 0 0 0 1px rgba(0, 255, 156, .08), 0 0 42px rgba(107, 0, 215, .22);
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 12px;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 14px;
+      border-bottom: 1px solid rgba(155, 123, 255, .55);
+      background:
+        linear-gradient(90deg, rgba(107, 0, 215, .24), transparent 48%),
+        var(--terminal-2);
+      box-shadow:
+        inset 0 1px 0 rgba(155, 123, 255, .55),
+        inset 0 -1px 0 rgba(0, 0, 0, .85);
+    }
+
+    .window-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      color: var(--muted);
+      font-weight: 650;
+      letter-spacing: .01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .window-title span:last-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+      flex: 0 0 auto;
+      padding-left: 1px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 0;
+      background: #ff0059;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .34),
+        0 0 0 1px rgba(0, 0, 0, .75);
+    }
+
+    .dot:nth-child(2) {
+      background: #00ff9c;
+    }
+
+    .dot:nth-child(3) {
+      background: #9b7bff;
+    }
+
+    .timer {
+      min-width: 92px;
+      padding: 6px 10px;
+      border: 1px solid rgba(107, 0, 215, .7);
+      border-radius: var(--radius);
+      color: var(--amber);
+      text-align: center;
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1;
+      background: transparent;
+    }
+
+    .timer.warn {
+      border-color: rgba(107, 0, 215, .82);
+      color: var(--amber);
+    }
+
+    .timer.done {
+      border-color: rgba(255, 0, 89, .68);
+      color: var(--red);
+    }
+
+    .status-chip {
+      max-width: 300px;
+      padding: 7px 10px;
+      border: 1px solid rgba(155, 123, 255, .5);
+      border-radius: var(--radius);
+      color: var(--cyan);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: transparent;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, clamp(320px, 26vw, 420px));
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .terminal-wrap {
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      background: var(--terminal);
+    }
+
+    .terminal-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(0deg, rgba(155, 123, 255, .03), rgba(155, 123, 255, .03) 1px, transparent 1px, transparent 5px);
+      opacity: .42;
+    }
+
+    .terminal-output {
+      position: relative;
+      z-index: 1;
+      min-height: 0;
+      max-height: none;
+      overflow: auto;
+      padding: 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 15px;
+      line-height: 1.48;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .entry {
+      margin: 0 0 8px;
+    }
+
+    .cmd {
+      color: var(--cyan);
+    }
+
+    .out {
+      color: var(--text);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .ok {
+      color: var(--green);
+    }
+
+    .warn {
+      color: var(--amber);
+    }
+
+    .err {
+      color: var(--red);
+    }
+
+    .info {
+      color: var(--cyan);
+    }
+
+    .command-line {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 3px;
+      padding: 12px 18px 16px;
+      border-top: 1px solid rgba(155, 123, 255, .36);
+      background:
+        linear-gradient(90deg, rgba(107, 0, 215, .16), transparent 36%),
+        rgba(16, 17, 20, .96);
+    }
+
+    .prompt-block {
+      color: var(--cyan);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .prompt-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+    }
+
+    .prompt {
+      color: var(--green);
+      white-space: nowrap;
+    }
+
+    .command-input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      color: var(--text);
+      background: transparent;
+      caret-color: var(--green);
+      font-family: inherit;
+      font-size: 15px;
+    }
+
+    .side {
+      display: grid;
+      grid-auto-rows: min-content;
+      align-content: start;
+      gap: 16px;
+      min-width: 0;
+      min-height: 0;
+      padding: 16px;
+      border-left: 1px solid var(--line);
+      background:
+        linear-gradient(180deg, rgba(107, 0, 215, .12), transparent 180px),
+        var(--panel);
+      overflow: auto;
+      max-height: none;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: transparent;
+      min-width: 0;
+    }
+
+    .panel-body {
+      padding: 14px;
+    }
+
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      background: rgba(107, 0, 215, .16);
+    }
+
+    .panel-title span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .mission-name {
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 750;
+      line-height: 1.3;
+      margin: 0 0 8px;
+    }
+
+    .mission-note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+      gap: 8px;
+    }
+
+    .quick-actions button {
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--text);
+      background: rgba(107, 0, 215, .10);
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .quick-actions button:hover,
+    .flashcard:hover {
+      border-color: var(--focus);
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .flashcard {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+      gap: 7px;
+      min-height: 58px;
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--text);
+      text-align: left;
+      background: transparent;
+      transition: border-color .14s ease, background .14s ease;
+    }
+
+    .flashcard[disabled] {
+      cursor: not-allowed;
+      opacity: .5;
+    }
+
+    .flashcard.is-selected {
+      border-color: var(--green);
+      background: rgba(0, 255, 156, .08);
+    }
+
+    .flash-label {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+      font-weight: 720;
+      line-height: 1.3;
+    }
+
+    .flash-leet {
+      display: none;
+      justify-self: start;
+      max-width: 100%;
+      padding: 4px 6px;
+      border: 1px solid rgba(155, 123, 255, .72);
+      border-radius: var(--radius);
+      color: var(--amber);
+      background: transparent;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1.2;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .flashcard.is-revealed .flash-leet {
+      display: inline-block;
+    }
+
+    .flashcard.is-revealed .flash-label {
+      color: var(--muted);
+    }
+
+    .flashcard.center-last {
+      grid-column: 1 / -1;
+      justify-self: center;
+      width: min(100%, calc(50% - 4px));
+    }
+
+    .selection {
+      min-height: 64px;
+      padding: 12px;
+      border: 1px dashed rgba(155, 123, 255, .55);
+      border-radius: var(--radius);
+      color: var(--muted);
+      background: transparent;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .password-preview {
+      min-height: 42px;
+      padding: 10px;
+      border: 1px solid rgba(0, 255, 156, .36);
+      border-radius: var(--radius);
+      color: var(--green);
+      background: transparent;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .copy-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(72px, auto);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .copy-input {
+      min-width: 0;
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 0 10px;
+      color: var(--text);
+      background: transparent;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+    }
+
+    .copy-button {
+      min-width: 68px;
+      min-height: 38px;
+      border: 1px solid rgba(0, 255, 156, .5);
+      border-radius: var(--radius);
+      color: var(--green);
+      background: transparent;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .copy-button:disabled,
+    .copy-input:disabled {
+      cursor: not-allowed;
+      opacity: .55;
+    }
+
+    .selection strong {
+      color: var(--cyan);
+    }
+
+    .small {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .page-nav {
+      position: fixed;
+      top: 50%;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: min(280px, 46dvh);
+      border: 1px solid rgba(155, 123, 255, .38);
+      color: var(--lilac);
+      background: rgba(16, 17, 20, .26);
+      text-decoration: none;
+      font-size: 34px;
+      font-weight: 400;
+      line-height: 1;
+      opacity: .42;
+      transform: translateY(-50%);
+      transition: opacity .14s ease, background .14s ease, border-color .14s ease, color .14s ease;
+      backdrop-filter: blur(4px);
+    }
+
+    .page-nav:hover,
+    .page-nav:focus-visible {
+      opacity: .9;
+      color: var(--green);
+      border-color: rgba(0, 255, 156, .62);
+      background: rgba(107, 0, 215, .18);
+      outline: none;
+    }
+
+    .page-nav.left {
+      left: 0;
+      border-left: 0;
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+
+    .page-nav.right {
+      right: 0;
+      border-right: 0;
+      border-radius: var(--radius) 0 0 var(--radius);
+    }
+
+    @media (max-width: 1180px) {
+      .app {
+        width: 100%;
+        height: auto;
+        min-height: 100dvh;
+        margin: 0;
+        border-radius: var(--radius);
+      }
+
+      .topbar {
+        grid-template-columns: 1fr auto;
+      }
+
+      .status-chip {
+        grid-column: 1 / -1;
+        max-width: none;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        overflow: visible;
+      }
+
+      .side {
+        border-left: 0;
+        border-top: 1px solid var(--line);
+        max-height: none;
+        overflow: visible;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .side > .panel:first-child,
+      .side > .selection,
+      .side > .panel:last-child,
+      .quick-actions {
+        grid-column: 1 / -1;
+      }
+
+      .terminal-output {
+        min-height: clamp(340px, 56dvh, 620px);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .side {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .topbar {
+        gap: 8px;
+        min-height: 52px;
+        padding: 0 10px;
+      }
+
+      .timer {
+        min-width: 78px;
+        font-size: 18px;
+      }
+
+      .status-chip {
+        font-size: 12px;
+      }
+
+      .workspace {
+        min-height: 0;
+      }
+
+      .terminal-output {
+        min-height: clamp(300px, 54dvh, 480px);
+        padding: 14px;
+        font-size: 13px;
+      }
+
+      .command-line {
+        grid-template-columns: 1fr;
+        gap: 4px;
+        padding: 10px 14px 14px;
+      }
+
+      .prompt {
+        overflow-wrap: anywhere;
+      }
+
+      .quick-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .card-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .copy-row {
+        grid-template-columns: 1fr;
+      }
+
+      .copy-button {
+        width: 100%;
+      }
+
+      .page-nav {
+        width: 34px;
+        height: min(210px, 38dvh);
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button class="quick-menu-toggle" type="button" id="quickMenuToggle" aria-label="Navigatiemenu" aria-expanded="false">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+  <nav class="quick-menu-panel" id="quickMenu" aria-label="Snelle navigatie">
+    <span class="quick-menu-title">Mind the Hack</span>
+    <a href="index.html">Start <span>00</span></a>
+    <a href="mission-terminal.html" aria-current="page">Missie Terminal <span>01</span></a>
+    <a href="cyber-incident-case-files.html">Cyberincident Dossiers <span>02</span></a>
+    <a href="ethical-hacking-hats.html">Welke hoed draag jij? <span>03</span></a>
+    <a href="cyber-concepts-flashcards.html">Cyberbegrippen Flashcards <span>04</span></a>
+    <a href="results-overview.html">Eindoverzicht <span>05</span></a>
+  </nav>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="window-title">
+        <div class="dots" aria-hidden="true">
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <span>terminal - /home/student</span>
+      </div>
+      <div class="timer" id="timer" aria-label="Missietijd">00:00</div>
+      <div class="status-chip" id="lockStatus">Missie 01 zichtbaar - root nodig</div>
+    </header>
+
+    <section class="workspace">
+      <section class="terminal-wrap" id="terminalWrap" aria-label="Linux terminal simulator">
+        <div class="terminal-output" id="terminalOutput" aria-live="polite"></div>
+        <form class="command-line" id="commandForm" autocomplete="off">
+          <div class="prompt-block" id="promptTop">â”Œâ”€[student@mindhack]â”€[/home/student]</div>
+          <div class="prompt-row">
+            <label class="prompt" id="prompt" for="commandInput">â””â”€â”€â•¼ $</label>
+            <input
+              class="command-input"
+              id="commandInput"
+              name="command"
+              type="text"
+              spellcheck="false"
+              autocomplete="off"
+              autofocus
+            />
+          </div>
+        </form>
+      </section>
+
+      <aside class="side" aria-label="Missie keuzes">
+        <section class="panel">
+          <div class="panel-title">
+            <span>Actieve missie</span>
+            <span id="missionCounter">--/06</span>
+          </div>
+          <div class="panel-body">
+            <p class="mission-name" id="activeMissionName">Geen missie geopend</p>
+            <p class="mission-note" id="activeMissionNote">Gebruik de terminal om bestanden te vinden en te lezen.</p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>Stap 1</span>
+            <span>Dreiging</span>
+          </div>
+          <div class="panel-body">
+            <p class="small">Klik een kaart om het leet-woord te zien.</p>
+            <div class="card-grid" id="threatCards"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>Stap 2</span>
+            <span>Impact</span>
+          </div>
+          <div class="panel-body">
+            <p class="small">Combineer een woord uit stap 1 met een woord uit stap 2.</p>
+            <div class="card-grid" id="impactCards"></div>
+          </div>
+        </section>
+
+        <section class="selection" id="selectionBox">
+          Selecteer een missie met <strong>cat</strong>, kies daarna een kaart uit stap 1 en stap 2.
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>Wachtwoord</span>
+            <span>Copy/Paste</span>
+          </div>
+          <div class="panel-body">
+            <div class="password-preview" id="passwordPreview">Nog geen combinatie gemaakt.</div>
+            <div class="copy-row">
+              <input class="copy-input" id="passwordOutput" type="text" readonly value="" aria-label="Gemaakte wachtwoordcombinatie" />
+              <button class="copy-button" type="button" id="copyPasswordBtn" disabled>Copy</button>
+            </div>
+            <p class="small" id="passwordAlt">Selecteer eerst stap 1 en stap 2.</p>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <a class="page-nav left" href="index.html" aria-label="Vorige pagina: Home" title="A - Home">&lt;</a>
+  <a class="page-nav right" href="cyber-incident-case-files.html" aria-label="Volgende pagina: Cyberincident Dossiers" title="F - Cyberincident Dossiers">&gt;</a>
+
+  <script>
+    const PAGE_PREVIOUS = "index.html";
+    const PAGE_NEXT = "cyber-incident-case-files.html";
+    const PROGRESS_KEY = "mindHackProgress";
+    const ROOT_PASSWORD = "toor";
+    const COMMANDS = ["cat", "clear", "date", "exit", "help", "ls", "pwd", "su", "timer", "unlock", "whoami"];
+
+    function setupQuickMenu() {
+      const toggle = document.getElementById("quickMenuToggle");
+      const menu = document.getElementById("quickMenu");
+      if (!toggle || !menu) return;
+
+      function closeMenu() {
+        document.body.classList.remove("menu-open");
+        toggle.setAttribute("aria-expanded", "false");
+      }
+
+      toggle.addEventListener("click", () => {
+        const open = document.body.classList.toggle("menu-open");
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeMenu();
+      });
+
+      document.addEventListener("click", event => {
+        if (!document.body.classList.contains("menu-open")) return;
+        if (menu.contains(event.target) || toggle.contains(event.target)) return;
+        closeMenu();
+      });
+    }
+
+    setupQuickMenu();
+
+    const optionBanks = {
+      threat: [
+        { id: "virus", label: "Virus", leet: "v1ru5" },
+        { id: "worm", label: "Worm", leet: "w0rm" },
+        { id: "phishing", label: "Phishing", leet: "ph15h" },
+        { id: "ddos", label: "DDoS", leet: "dd05" },
+        { id: "ransomware", label: "Ransomware", leet: "r4n50m" },
+        { id: "social", label: "Social engineering", leet: "50c14l" },
+        { id: "spionage", label: "Digitale spionage", leet: "5p10n" }
+      ],
+      impact: [
+        { id: "reputatie", label: "Reputatieschade", leet: "r3put4t13" },
+        { id: "datalek", label: "Datalek", leet: "d4t4l3k" },
+        { id: "offline", label: "Systemen offline", leet: "0ffl1n3" },
+        { id: "financieel", label: "Financiele schade", leet: "c45h" },
+        { id: "accounts", label: "Toegang tot accounts", leet: "4cc0unt" },
+        { id: "informatieverlies", label: "Spionage / informatieverlies", leet: "1nf0l055" }
+      ]
+    };
+
+    const missions = [
+      {
+        number: 1,
+        file: "missie_01.txt",
+        title: "MISSIE 01 - De verdachte bijlage",
+        scenario: "Een medewerker ontvangt een e-mail die lijkt te komen van de financiele afdeling. In de bijlage staat zogenaamd een openstaande factuur. Na het openen worden bestanden onleesbaar.",
+        assignment: "Kies de cyberdreiging en de belangrijkste impact. Gebruik de twee leet-woorden samen als wachtwoord voor missie_02.txt.",
+        threatId: "ransomware",
+        impactId: "offline",
+        nextFile: "missie_02.txt"
+      },
+      {
+        number: 2,
+        file: "missie_02.txt",
+        title: "MISSIE 02 - De nep-login",
+        scenario: "Studenten krijgen een bericht dat hun schoolaccount verloopt. Via een link komen ze op een pagina die lijkt op Microsoft 365. Enkele accounts worden daarna misbruikt.",
+        assignment: "Kies de cyberdreiging en de belangrijkste impact. Gebruik de twee leet-woorden samen als wachtwoord voor missie_03.txt.",
+        threatId: "phishing",
+        impactId: "accounts",
+        nextFile: "missie_03.txt"
+      },
+      {
+        number: 3,
+        file: "missie_03.txt",
+        title: "MISSIE 03 - Website ligt plat",
+        scenario: "Tijdens een belangrijke open dag is de website van een school onbereikbaar. De server krijgt extreem veel verzoeken tegelijk en normale bezoekers komen er niet meer doorheen.",
+        assignment: "Kies de cyberdreiging en de belangrijkste impact. Gebruik de twee leet-woorden samen als wachtwoord voor missie_04.txt.",
+        threatId: "ddos",
+        impactId: "offline",
+        nextFile: "missie_04.txt"
+      },
+      {
+        number: 4,
+        file: "missie_04.txt",
+        title: "MISSIE 04 - De behulpzame beller",
+        scenario: "Iemand belt naar de servicedesk en doet alsof hij een manager is. Hij zegt haast te hebben en vraagt om een wachtwoordreset voor een collega.",
+        assignment: "Kies de cyberdreiging en de belangrijkste impact. Gebruik de twee leet-woorden samen als wachtwoord voor missie_05.txt.",
+        threatId: "social",
+        impactId: "accounts",
+        nextFile: "missie_05.txt"
+      },
+      {
+        number: 5,
+        file: "missie_05.txt",
+        title: "MISSIE 05 - De stille verzamelaar",
+        scenario: "Een organisatie merkt maanden later dat vertrouwelijke documenten zijn gekopieerd. De aanvaller wilde niet verstoren, maar langdurig informatie verzamelen.",
+        assignment: "Kies de cyberdreiging en de belangrijkste impact. Gebruik de twee leet-woorden samen als wachtwoord voor missie_06.txt.",
+        threatId: "spionage",
+        impactId: "informatieverlies",
+        nextFile: "missie_06.txt"
+      },
+      {
+        number: 6,
+        file: "missie_06.txt",
+        title: "MISSIE 06 - De zelfverspreidende storing",
+        scenario: "Een oud systeem raakt besmet. Binnen korte tijd verspreidt de malware zich automatisch naar andere systemen in hetzelfde netwerk.",
+        assignment: "Kies de cyberdreiging en de belangrijkste impact. Gebruik de twee leet-woorden samen als wachtwoord voor eindrapport.txt.",
+        threatId: "worm",
+        impactId: "offline",
+        nextFile: "eindrapport.txt"
+      }
+    ];
+
+    const state = {
+      user: "student",
+      awaitingRootPassword: false,
+      unlockedMissions: new Set([0]),
+      readMissions: new Set(),
+      finalUnlocked: false,
+      activeMissionIndex: null,
+      selected: { threat: null, impact: null },
+      revealed: { threat: new Set(), impact: new Set() },
+      missionStartedAt: Array(missions.length).fill(null),
+      missionTimes: Array(missions.length).fill(null),
+      timerId: null
+    };
+
+    const terminalOutput = document.getElementById("terminalOutput");
+    const commandForm = document.getElementById("commandForm");
+    const commandInput = document.getElementById("commandInput");
+    const promptTopEl = document.getElementById("promptTop");
+    const promptEl = document.getElementById("prompt");
+    const timerEl = document.getElementById("timer");
+    const lockStatusEl = document.getElementById("lockStatus");
+    const activeMissionNameEl = document.getElementById("activeMissionName");
+    const activeMissionNoteEl = document.getElementById("activeMissionNote");
+    const missionCounterEl = document.getElementById("missionCounter");
+    const selectionBoxEl = document.getElementById("selectionBox");
+    const threatCardsEl = document.getElementById("threatCards");
+    const impactCardsEl = document.getElementById("impactCards");
+    const passwordPreviewEl = document.getElementById("passwordPreview");
+    const passwordOutputEl = document.getElementById("passwordOutput");
+    const passwordAltEl = document.getElementById("passwordAlt");
+    const copyPasswordBtn = document.getElementById("copyPasswordBtn");
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function print(text = "", className = "out") {
+      const entry = document.createElement("div");
+      entry.className = "entry " + className;
+      entry.innerHTML = escapeHtml(text);
+      terminalOutput.appendChild(entry);
+      terminalOutput.scrollTop = terminalOutput.scrollHeight;
+    }
+
+    function printCommand(command) {
+      const entry = document.createElement("div");
+      entry.className = "entry cmd";
+      entry.textContent = getPromptText() + " " + command;
+      terminalOutput.appendChild(entry);
+      terminalOutput.scrollTop = terminalOutput.scrollHeight;
+    }
+
+    function getPromptTopText() {
+      return "â”Œâ”€[" + state.user + "@mindhack]â”€[/home/student]";
+    }
+
+    function getPromptBottomText() {
+      return "â””â”€â”€â•¼ " + (state.user === "root" ? "#" : "$");
+    }
+
+    function getPromptText() {
+      if (state.awaitingRootPassword) return "Password:";
+      return getPromptTopText() + "\n" + getPromptBottomText();
+    }
+
+    function updatePrompt() {
+      if (state.awaitingRootPassword) {
+        promptTopEl.textContent = "";
+        promptEl.textContent = "Password:";
+      } else {
+        promptTopEl.textContent = getPromptTopText();
+        promptEl.textContent = getPromptBottomText();
+      }
+      commandInput.type = state.awaitingRootPassword ? "password" : "text";
+      commandInput.value = "";
+      commandInput.focus();
+    }
+
+    function pad2(value) {
+      return String(value).padStart(2, "0");
+    }
+
+    function formatDuration(totalSeconds) {
+      const safeSeconds = Math.max(0, Math.floor(totalSeconds));
+      const hours = Math.floor(safeSeconds / 3600);
+      const minutes = Math.floor((safeSeconds % 3600) / 60);
+      const seconds = safeSeconds % 60;
+      if (hours > 0) return pad2(hours) + ":" + pad2(minutes) + ":" + pad2(seconds);
+      return pad2(minutes) + ":" + pad2(seconds);
+    }
+
+    function readProgress() {
+      try {
+        return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveProgress(section, data) {
+      const progress = readProgress();
+      progress[section] = {
+        ...progress[section],
+        ...data,
+        lastUpdated: new Date().toISOString()
+      };
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    }
+
+    function elapsedForMission(index) {
+      if (index === null || index === undefined) return 0;
+      if (state.missionTimes[index] !== null) return state.missionTimes[index];
+      if (state.missionStartedAt[index] === null) return 0;
+      return Math.floor((Date.now() - state.missionStartedAt[index]) / 1000);
+    }
+
+    function saveTerminalProgress() {
+      const missionTimes = missions.map((mission, index) => {
+        if (state.missionTimes[index] !== null) return state.missionTimes[index];
+        if (state.missionStartedAt[index] !== null) return elapsedForMission(index);
+        return null;
+      });
+      const completedTimes = state.missionTimes.filter(value => value !== null);
+      const totalSeconds = completedTimes.reduce((sum, value) => sum + value, 0);
+      saveProgress("terminal", {
+        visited: true,
+        missionsCompleted: completedTimes.length,
+        missionsTotal: missions.length,
+        finalUnlocked: state.finalUnlocked,
+        activeMission: state.activeMissionIndex === null ? null : state.activeMissionIndex + 1,
+        unlockedCount: state.unlockedMissions.size,
+        readCount: state.readMissions.size,
+        missionTimes,
+        completedMissionTimes: state.missionTimes,
+        totalSeconds
+      });
+    }
+
+    function updateTimer() {
+      const elapsed = state.activeMissionIndex === null ? 0 : elapsedForMission(state.activeMissionIndex);
+      timerEl.textContent = formatDuration(elapsed);
+      timerEl.classList.remove("warn", "done");
+      saveTerminalProgress();
+    }
+
+    function startTimerLoop() {
+      clearInterval(state.timerId);
+      updateTimer();
+      state.timerId = setInterval(updateTimer, 1000);
+    }
+
+    function resetActiveTimer() {
+      const index = state.activeMissionIndex;
+      if (index === null) {
+        print("timer: open eerst een missie met cat", "err");
+        return;
+      }
+      if (state.missionTimes[index] !== null) {
+        print("timer: deze missie is al afgerond in " + formatDuration(state.missionTimes[index]), "warn");
+        return;
+      }
+      state.missionStartedAt[index] = Date.now();
+      print("[timer] Missie " + pad2(missions[index].number) + " opnieuw gestart op 00:00", "info");
+      startTimerLoop();
+    }
+
+    function completeActiveMission() {
+      const index = state.activeMissionIndex;
+      if (index === null) return 0;
+      if (state.missionTimes[index] === null) {
+        state.missionTimes[index] = elapsedForMission(index);
+      }
+      clearInterval(state.timerId);
+      updateTimer();
+      return state.missionTimes[index];
+    }
+
+    function timeOverviewText() {
+      const lines = [
+        "TIJDENOVERZICHT",
+        ""
+      ];
+      let completedTotal = 0;
+
+      missions.forEach((mission, index) => {
+        const completed = state.missionTimes[index];
+        if (completed !== null) completedTotal += completed;
+
+        let value = "--:--";
+        if (completed !== null) {
+          value = formatDuration(completed);
+        } else if (state.missionStartedAt[index] !== null) {
+          value = formatDuration(elapsedForMission(index)) + " (bezig)";
+        }
+
+        lines.push("  Missie " + pad2(mission.number) + ": " + value);
+      });
+
+      lines.push("");
+      lines.push("Totaal afgerond: " + formatDuration(completedTotal));
+      return lines.join("\n");
+    }
+
+    function optionById(kind, id) {
+      return optionBanks[kind].find(option => option.id === id);
+    }
+
+    function activeMission() {
+      if (state.activeMissionIndex === null) return null;
+      return missions[state.activeMissionIndex];
+    }
+
+    function expectedPasswords(mission) {
+      const threat = optionById("threat", mission.threatId).leet;
+      const impact = optionById("impact", mission.impactId).leet;
+      return [threat + impact, impact + threat];
+    }
+
+    function listVisibleEntries() {
+      const entries = [];
+      entries.push({
+        name: "lees_mij.txt",
+        display: "lees_mij.txt",
+        mode: "-rw-r--r--",
+        owner: "student",
+        group: "student"
+      });
+
+      missions.forEach((mission, index) => {
+        const isVisible = index === 0 || state.unlockedMissions.has(index) || state.readMissions.has(index - 1);
+        if (!isVisible) return;
+        const isLocked = !state.unlockedMissions.has(index);
+        entries.push({
+          name: mission.file,
+          display: isLocked ? mission.file + ".locked" : mission.file,
+          mode: index === 0 ? "-rw-------" : (isLocked ? "----------" : "-rw-r-----"),
+          owner: index === 0 ? "root" : "student",
+          group: isLocked ? "root" : "analyst"
+        });
+      });
+
+      if (state.finalUnlocked) {
+        entries.push({
+          name: "eindrapport.txt",
+          display: "eindrapport.txt",
+          mode: "-rw-r-----",
+          owner: "student",
+          group: "analyst"
+        });
+      } else if (state.readMissions.has(missions.length - 1)) {
+        entries.push({
+          name: "eindrapport.txt",
+          display: "eindrapport.txt.locked",
+          mode: "----------",
+          owner: "root",
+          group: "root"
+        });
+      }
+
+      return entries;
+    }
+
+    function visibleEntries(longFormat = false) {
+      const entries = listVisibleEntries();
+      if (!longFormat) return entries.map(entry => entry.display).join("  ");
+      return entries
+        .map(entry => entry.mode + " 1 " + entry.owner.padEnd(7, " ") + " " + entry.group.padEnd(7, " ") + " " + entry.display)
+        .join("\n");
+    }
+
+    function readmeText() {
+      return [
+        "LEES MIJ - Mind the Hack terminal",
+        "",
+        "Deze opdracht werkt als een kleine Linux terminal.",
+        "",
+        "Belangrijke commando's:",
+        "  ls                         toon bestanden",
+        "  ls -la                     toon rechten en locks",
+        "  cat <bestand>              lees een .txt bestand",
+        "  su root                    wissel naar root",
+        "  exit                       terug naar student",
+        "  unlock <bestand> <code>    ontgrendel het volgende bestand",
+        "  timer                      toon het tijdenoverzicht",
+        "  timer reset                reset de tijd van de actieve missie",
+        "  clear                      maak het scherm leeg",
+        "",
+        "Sneltoetsen:",
+        "  Tab                        vul commando's of zichtbare bestanden automatisch aan",
+        "  Ctrl+C / Ctrl+V            kopieren en plakken werkt in het invoerveld",
+        "",
+        "Voor missie_01.txt:",
+        "  Je ziet het bestand met ls, maar student mag het niet lezen.",
+        "  Typ: su root",
+        "  Wachtwoord: " + ROOT_PASSWORD,
+        "  Typ daarna: cat missie_01.txt",
+        "",
+        "Na elke missie:",
+        "  Kies een kaart uit stap 1 en een kaart uit stap 2.",
+        "  Klik de kaarten open en maak een wachtwoord met de twee leet-woorden.",
+        "  Beide volgordes tellen: stap1+stap2 of stap2+stap1.",
+        "  Bij unlock zie je per stap wat klopt en wat nog fout is."
+      ].join("\n");
+    }
+
+    function missionText(mission) {
+      return [
+        mission.title,
+        "",
+        "Scenario:",
+        mission.scenario,
+        "",
+        "Opdracht:",
+        mission.assignment,
+        "",
+        "Workflow:",
+        "  1. Kies een kaart bij stap 1.",
+        "  2. Kies een kaart bij stap 2.",
+        "  3. Gebruik het terminalcommando:",
+        "     unlock " + mission.nextFile + " <wachtwoord>"
+      ].join("\n");
+    }
+
+    function finalReportText() {
+      return [
+        "EINDRAPPORT - Mind the Hack",
+        "",
+        "Alle missies zijn ontgrendeld.",
+        "",
+        timeOverviewText(),
+        "",
+        "Bespreek met de klas:",
+        "  - Welke aanvallen richten zich vooral op mensen?",
+        "  - Welke aanvallen raken vooral beschikbaarheid?",
+        "  - Welke maatregel helpt het vaakst: updates, back-ups, MFA, monitoring of awareness?"
+      ].join("\n");
+    }
+
+    function setActiveMission(index) {
+      const switchingMission = state.activeMissionIndex !== index;
+      state.activeMissionIndex = index;
+      if (switchingMission) {
+        state.selected.threat = null;
+        state.selected.impact = null;
+        state.revealed.threat = new Set();
+        state.revealed.impact = new Set();
+      }
+      state.readMissions.add(index);
+      if (state.missionTimes[index] === null) {
+        if (state.missionStartedAt[index] === null) state.missionStartedAt[index] = Date.now();
+        startTimerLoop();
+      } else {
+        clearInterval(state.timerId);
+        updateTimer();
+      }
+      renderAll();
+    }
+
+    function catFile(rawFileName) {
+      if (!rawFileName) {
+        print("cat: geef een bestandsnaam mee", "err");
+        return;
+      }
+
+      const fileName = rawFileName.replace(/\.locked$/, "");
+
+      if (fileName === "lees_mij.txt") {
+        print(readmeText(), "out");
+        return;
+      }
+
+      if (fileName === "eindrapport.txt") {
+        if (!state.finalUnlocked) {
+          print("cat: eindrapport.txt: Permission denied - bestand is nog locked", "err");
+          return;
+        }
+        print(finalReportText(), "out");
+        return;
+      }
+
+      const index = missions.findIndex(mission => mission.file === fileName);
+      if (index === -1) {
+        print("cat: " + rawFileName + ": No such file or directory", "err");
+        return;
+      }
+
+      if (index > 0 && !state.unlockedMissions.has(index) && !state.readMissions.has(index - 1)) {
+        print("cat: " + fileName + ": No such file or directory", "err");
+        return;
+      }
+
+      if (index === 0 && state.user !== "root") {
+        print("cat: missie_01.txt: Permission denied", "err");
+        print("hint: lees lees_mij.txt en wissel daarna naar root", "muted");
+        return;
+      }
+
+      if (!state.unlockedMissions.has(index)) {
+        print("cat: " + fileName + ": Permission denied - encrypted mission file", "err");
+        print("hint: unlock " + fileName + " <wachtwoord>", "muted");
+        return;
+      }
+
+      print(missionText(missions[index]), "out");
+      setActiveMission(index);
+    }
+
+    function unlockFile(target, password) {
+      const mission = activeMission();
+      if (!mission) {
+        print("unlock: open eerst een missie met cat", "err");
+        return;
+      }
+
+      if (!target || !password) {
+        print("unlock: gebruik unlock " + mission.nextFile + " <wachtwoord>", "err");
+        return;
+      }
+
+      const cleanTarget = target.replace(/\.locked$/, "");
+      if (cleanTarget !== mission.nextFile) {
+        print("unlock: verkeerde target. Deze missie unlockt " + mission.nextFile, "err");
+        return;
+      }
+
+      if (!state.selected.threat || !state.selected.impact) {
+        print("unlock: kies eerst een kaart bij stap 1 en stap 2", "err");
+        return;
+      }
+
+      const correctCards = state.selected.threat === mission.threatId && state.selected.impact === mission.impactId;
+      const passwordText = password.trim();
+      const accepted = expectedPasswords(mission).includes(passwordText);
+      const diagnostics = unlockDiagnostics(mission, passwordText);
+
+      print("unlock check:", "info");
+      diagnostics.messages.forEach(message => print(message.text, message.type));
+
+      if (!correctCards || !accepted) {
+        print("unlock: toegang geweigerd. De combinatie opent geen nieuw bestand.", "err");
+        return;
+      }
+
+      const completionTime = completeActiveMission();
+      print("[tijd] Missie " + pad2(mission.number) + " afgerond in " + formatDuration(completionTime), "info");
+
+      if (mission.nextFile === "eindrapport.txt") {
+        state.finalUnlocked = true;
+        print("[ok] eindrapport.txt unlocked", "ok");
+        print("Gebruik: cat eindrapport.txt", "info");
+      } else {
+        const nextIndex = missions.findIndex(item => item.file === mission.nextFile);
+        state.unlockedMissions.add(nextIndex);
+        print("[ok] " + mission.nextFile + " unlocked", "ok");
+        print("Gebruik: cat " + mission.nextFile, "info");
+      }
+
+      renderAll();
+    }
+
+    function unlockDiagnostics(mission, passwordText) {
+      const expectedThreat = optionById("threat", mission.threatId);
+      const expectedImpact = optionById("impact", mission.impactId);
+      const selectedThreat = optionById("threat", state.selected.threat);
+      const selectedImpact = optionById("impact", state.selected.impact);
+      const step1CardOk = state.selected.threat === mission.threatId;
+      const step2CardOk = state.selected.impact === mission.impactId;
+      const step1CodeOk = passwordText.includes(expectedThreat.leet);
+      const step2CodeOk = passwordText.includes(expectedImpact.leet);
+      const step1Ok = step1CardOk && step1CodeOk;
+      const step2Ok = step2CardOk && step2CodeOk;
+      const orderOk = expectedPasswords(mission).includes(passwordText);
+      const messages = [];
+
+      if (step1Ok) {
+        messages.push({ type: "ok", text: "[ok] Stap 1 klopt: " + selectedThreat.label + " -> " + selectedThreat.leet });
+      } else if (step1CardOk) {
+        messages.push({ type: "warn", text: "[deels] Stap 1 kaart klopt, maar het leet-woord staat niet goed in het wachtwoord." });
+      } else {
+        const chosen = selectedThreat ? selectedThreat.label : "geen keuze";
+        messages.push({ type: "err", text: "[fout] Stap 1 klopt niet: gekozen dreiging is " + chosen + "." });
+      }
+
+      if (step2Ok) {
+        messages.push({ type: "ok", text: "[ok] Stap 2 klopt: " + selectedImpact.label + " -> " + selectedImpact.leet });
+      } else if (step2CardOk) {
+        messages.push({ type: "warn", text: "[deels] Stap 2 kaart klopt, maar het leet-woord staat niet goed in het wachtwoord." });
+      } else {
+        const chosen = selectedImpact ? selectedImpact.label : "geen keuze";
+        messages.push({ type: "err", text: "[fout] Stap 2 klopt niet: gekozen impact is " + chosen + "." });
+      }
+
+      if (step1Ok && step2Ok && !orderOk) {
+        messages.push({ type: "err", text: "[fout] Wachtwoordvorm klopt niet: plak de twee woorden direct achter elkaar, zonder extra tekens." });
+      }
+
+      return { step1Ok, step2Ok, orderOk, messages };
+    }
+
+    function selectCard(kind, id) {
+      if (state.activeMissionIndex === null) return;
+      state.selected[kind] = id;
+      state.revealed[kind].add(id);
+      renderAll();
+      commandInput.focus();
+    }
+
+    function renderCards(kind, container) {
+      container.innerHTML = "";
+      const disabled = state.activeMissionIndex === null;
+
+      optionBanks[kind].forEach((option, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "flashcard";
+        button.disabled = disabled;
+        button.setAttribute("aria-label", option.label + " kaart");
+        if (kind === "threat" && optionBanks[kind].length % 2 === 1 && index === optionBanks[kind].length - 1) {
+          button.classList.add("center-last");
+        }
+        if (state.selected[kind] === option.id) button.classList.add("is-selected");
+        if (state.revealed[kind].has(option.id)) button.classList.add("is-revealed");
+
+        const label = document.createElement("span");
+        label.className = "flash-label";
+        label.textContent = option.label;
+
+        const leet = document.createElement("span");
+        leet.className = "flash-leet";
+        leet.textContent = option.leet;
+
+        button.append(label, leet);
+        button.addEventListener("click", () => selectCard(kind, option.id));
+        container.appendChild(button);
+      });
+    }
+
+    function renderMissionPanel() {
+      const mission = activeMission();
+      if (!mission) {
+        missionCounterEl.textContent = "--/06";
+        activeMissionNameEl.textContent = "Geen missie geopend";
+        activeMissionNoteEl.textContent = "Gebruik de terminal om bestanden te vinden en te lezen.";
+        lockStatusEl.textContent = "Missie 01 zichtbaar - root nodig";
+        return;
+      }
+
+      missionCounterEl.textContent = String(mission.number).padStart(2, "0") + "/06";
+      activeMissionNameEl.textContent = mission.title.replace("MISSIE ", "Missie ");
+      activeMissionNoteEl.textContent = "Doel: unlock " + mission.nextFile;
+
+      if (mission.nextFile === "eindrapport.txt" && state.finalUnlocked) {
+        lockStatusEl.textContent = "Eindrapport unlocked";
+      } else if (mission.nextFile !== "eindrapport.txt") {
+        const nextIndex = missions.findIndex(item => item.file === mission.nextFile);
+        lockStatusEl.textContent = state.unlockedMissions.has(nextIndex)
+          ? mission.nextFile + " unlocked"
+          : mission.nextFile + " locked";
+      } else {
+        lockStatusEl.textContent = "eindrapport.txt locked";
+      }
+    }
+
+    function renderSelection() {
+      const mission = activeMission();
+      if (!mission) {
+        selectionBoxEl.innerHTML = "Selecteer een missie met <strong>cat</strong>, kies daarna een kaart uit stap 1 en stap 2.";
+        return;
+      }
+
+      const threat = state.selected.threat ? optionById("threat", state.selected.threat) : null;
+      const impact = state.selected.impact ? optionById("impact", state.selected.impact) : null;
+      const threatText = threat ? threat.leet : "????";
+      const impactText = impact ? impact.leet : "????";
+
+      selectionBoxEl.innerHTML =
+        "<strong>Target:</strong> unlock " + escapeHtml(mission.nextFile) + " &lt;wachtwoord&gt;<br>" +
+        "<strong>Stap 1:</strong> " + escapeHtml(threatText) + "<br>" +
+        "<strong>Stap 2:</strong> " + escapeHtml(impactText) + "<br>" +
+        "<span>Probeer de twee woorden zonder spatie, in een van beide volgordes.</span>";
+    }
+
+    function renderAll() {
+      renderCards("threat", threatCardsEl);
+      renderCards("impact", impactCardsEl);
+      renderMissionPanel();
+      renderSelection();
+      renderPasswordPanel();
+      updateTimer();
+      updatePrompt();
+      saveTerminalProgress();
+    }
+
+    function selectedPasswordParts() {
+      const threat = state.selected.threat ? optionById("threat", state.selected.threat) : null;
+      const impact = state.selected.impact ? optionById("impact", state.selected.impact) : null;
+      if (!threat || !impact) return null;
+      return {
+        threat,
+        impact,
+        preferred: threat.leet + impact.leet,
+        alternate: impact.leet + threat.leet
+      };
+    }
+
+    function renderPasswordPanel() {
+      const mission = activeMission();
+      const parts = selectedPasswordParts();
+
+      if (!mission || !parts) {
+        passwordPreviewEl.textContent = "Nog geen combinatie gemaakt.";
+        passwordOutputEl.value = "";
+        passwordOutputEl.disabled = true;
+        copyPasswordBtn.disabled = true;
+        passwordAltEl.textContent = mission ? "Selecteer eerst stap 1 en stap 2." : "Open eerst een missie met cat.";
+        return;
+      }
+
+      passwordPreviewEl.textContent = "unlock " + mission.nextFile + " " + parts.preferred;
+      passwordOutputEl.value = parts.preferred;
+      passwordOutputEl.disabled = false;
+      copyPasswordBtn.disabled = false;
+      passwordAltEl.textContent = "Omgekeerde volgorde werkt ook: " + parts.alternate;
+    }
+
+    function visibleFileNames() {
+      const names = [];
+      listVisibleEntries().forEach(entry => {
+        names.push(entry.display);
+        if (entry.display.endsWith(".locked")) names.push(entry.name);
+      });
+      return Array.from(new Set(names));
+    }
+
+    function currentPasswordCandidates() {
+      const parts = selectedPasswordParts();
+      if (!parts) return [];
+      return [parts.preferred, parts.alternate];
+    }
+
+    function autocompleteCandidates(binary, argIndex) {
+      if (argIndex === -1) return COMMANDS;
+      if (binary === "cat") return visibleFileNames();
+      if (binary === "su" && argIndex === 0) return ["root"];
+      if (binary === "timer" && argIndex === 0) return ["overview", "reset"];
+      if (binary === "ls" && argIndex === 0) return ["-l", "-la"];
+      if (binary === "unlock" && argIndex === 0) {
+        const mission = activeMission();
+        if (!mission) return visibleFileNames();
+        return [mission.nextFile];
+      }
+      if (binary === "unlock" && argIndex === 1) return currentPasswordCandidates();
+      return [];
+    }
+
+    function commonPrefix(values) {
+      if (values.length === 0) return "";
+      return values.reduce((prefix, value) => {
+        let i = 0;
+        while (i < prefix.length && i < value.length && prefix[i] === value[i]) i++;
+        return prefix.slice(0, i);
+      });
+    }
+
+    function completeCommandLine() {
+      if (state.awaitingRootPassword) return;
+
+      const value = commandInput.value;
+      const cursor = commandInput.selectionStart ?? value.length;
+      const before = value.slice(0, cursor);
+      const after = value.slice(cursor);
+      const tokenMatch = before.match(/(\S*)$/);
+      const token = tokenMatch ? tokenMatch[1] : "";
+      const tokenStart = before.length - token.length;
+      const previousTokens = before.slice(0, tokenStart).trim().split(/\s+/).filter(Boolean);
+      const binary = previousTokens.length === 0 ? token : previousTokens[0];
+      const argIndex = previousTokens.length === 0 ? -1 : previousTokens.length - 1;
+      const candidates = autocompleteCandidates(binary, argIndex)
+        .filter(candidate => candidate.startsWith(token));
+
+      if (candidates.length === 0) return;
+
+      const replacement = candidates.length === 1 ? candidates[0] : commonPrefix(candidates);
+      if (replacement && replacement.length > token.length) {
+        const shouldAddSpace = candidates.length === 1 && !(binary === "unlock" && argIndex === 1);
+        const completed = replacement + (shouldAddSpace ? " " : "");
+        commandInput.value = value.slice(0, tokenStart) + completed + after;
+        const nextCursor = tokenStart + completed.length;
+        commandInput.setSelectionRange(nextCursor, nextCursor);
+        return;
+      }
+
+      print(candidates.join("  "), "muted");
+    }
+
+    function copyPassword() {
+      const value = passwordOutputEl.value;
+      if (!value) return;
+      passwordOutputEl.focus();
+      passwordOutputEl.select();
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(value)
+          .then(() => {
+            passwordAltEl.textContent = "Gekopieerd. Plak het wachtwoord in de terminal met Ctrl+V.";
+          })
+          .catch(() => fallbackCopyPassword(value));
+        return;
+      }
+
+      fallbackCopyPassword(value);
+    }
+
+    function fallbackCopyPassword(value) {
+      const textarea = document.createElement("textarea");
+      textarea.value = value;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+      passwordAltEl.textContent = "Gekopieerd. Plak het wachtwoord in de terminal met Ctrl+V.";
+    }
+
+    function handleSu(args) {
+      if (args.length === 0 || args[0] === "root") {
+        state.awaitingRootPassword = true;
+        updatePrompt();
+        return;
+      }
+      print("su: user " + args[0] + " does not exist", "err");
+    }
+
+    function handleRootPassword(password) {
+      if (password === ROOT_PASSWORD) {
+        state.user = "root";
+        print("su: authentication successful", "ok");
+      } else {
+        print("su: Authentication failure", "err");
+      }
+      state.awaitingRootPassword = false;
+      updatePrompt();
+    }
+
+    function handleCommand(rawCommand) {
+      const command = rawCommand.trim();
+      if (!command) return;
+
+      if (state.awaitingRootPassword) {
+        handleRootPassword(command);
+        return;
+      }
+
+      printCommand(command);
+
+      const parts = command.split(/\s+/);
+      const binary = parts[0];
+      const args = parts.slice(1);
+
+      switch (binary) {
+        case "help":
+          print(readmeText(), "out");
+          break;
+        case "ls":
+          print(visibleEntries(args.includes("-la") || args.includes("-l")), "out");
+          break;
+        case "cat":
+          catFile(args[0]);
+          break;
+        case "su":
+          handleSu(args);
+          break;
+        case "exit":
+          if (state.user === "root") {
+            state.user = "student";
+            print("logout", "muted");
+          } else {
+            print("exit: je blijft in deze oefenterminal", "muted");
+          }
+          updatePrompt();
+          break;
+        case "whoami":
+          print(state.user, "out");
+          break;
+        case "pwd":
+          print("/home/student", "out");
+          break;
+        case "clear":
+          terminalOutput.innerHTML = "";
+          break;
+        case "date":
+          print(new Date().toString(), "out");
+          break;
+        case "unlock":
+          unlockFile(args[0], args.slice(1).join(""));
+          break;
+        case "timer":
+          if (!args[0] || args[0] === "overview") {
+            print(timeOverviewText(), "out");
+          } else if (args[0] === "reset") {
+            resetActiveTimer();
+          } else {
+            print("timer: gebruik timer of timer reset", "err");
+          }
+          break;
+        default:
+          if (binary === "CAT" || binary === "LS") {
+            print(binary + ": command not found. Linux commando's zijn hoofdlettergevoelig.", "err");
+          } else {
+            print(binary + ": command not found", "err");
+          }
+      }
+    }
+
+    commandForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const command = commandInput.value;
+      commandInput.value = "";
+      handleCommand(command);
+      updatePrompt();
+    });
+
+    commandInput.addEventListener("keydown", event => {
+      if (event.key === "Tab") {
+        event.preventDefault();
+        completeCommandLine();
+      }
+    });
+
+    copyPasswordBtn.addEventListener("click", () => copyPassword());
+    document.getElementById("terminalWrap").addEventListener("click", () => commandInput.focus());
+
+    document.addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const key = event.key.toLowerCase();
+      if (key !== "a" && key !== "f") return;
+      const target = event.target;
+      const isTyping = target && ["INPUT", "TEXTAREA"].includes(target.tagName);
+      if (isTyping && target.value.trim() !== "") return;
+      event.preventDefault();
+      window.location.href = key === "a" ? PAGE_PREVIOUS : PAGE_NEXT;
+    });
+
+    let touchStartX = null;
+    document.addEventListener("touchstart", event => {
+      touchStartX = event.changedTouches[0].clientX;
+    }, { passive: true });
+
+    document.addEventListener("touchend", event => {
+      if (touchStartX === null) return;
+      const deltaX = event.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(deltaX) < 90) return;
+      window.location.href = deltaX > 0 ? PAGE_PREVIOUS : PAGE_NEXT;
+    }, { passive: true });
+
+    print("Mind the Hack Linux terminal ready.", "info");
+    print("Type ls om bestanden te bekijken. Type cat lees_mij.txt als je vastloopt.", "muted");
+    renderAll();
+  </script>
+</body>
+</html>
